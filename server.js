@@ -1,30 +1,29 @@
+const path = require('path')
 const express = require('express')
+
 const app = express()
 const http = require('http').createServer(app)
-
-app.use(express.static(__dirname + '/public'));
+const io = require('socket.io')(http)
 
 const PORT = process.env.PORT || 8000
 
+app.use(express.static(path.join(__dirname, 'public')))
 
-http.listen(PORT,()=>{
-    console.log(`server is listening on port ${PORT}`)
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'))
 })
 
-app.get('/',(req,res)=>{
-    // res.send('hellow world')
-    res.sendFile(__dirname + "/index.html")
-})
-
-// socket
-
-const io = require('socket.io')(http)
-
-    io.on('connection',(socket)=>{
-        console.log('connected...')
-
-    socket.on("message",(msg)=>{
-        socket.broadcast.emit("message",msg)
+io.on('connection', (socket) => {
+    // send each message to everyone except the person who wrote it
+    socket.on('message', (msg) => {
+        if (typeof msg?.user !== 'string' || typeof msg?.message !== 'string') return
+        socket.broadcast.emit('message', {
+            user: msg.user.slice(0, 50),
+            message: msg.message.slice(0, 2000),
+        })
     })
+})
 
+http.listen(PORT, () => {
+    console.log(`Server is running on http://localhost:${PORT}`)
 })

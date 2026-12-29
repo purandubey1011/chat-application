@@ -76,7 +76,7 @@ body{
 
 }
 
-#user_h4{
+.message h4{
     font-size: 1.7vmin;
     position: absolute;
     top: -14px;
@@ -133,7 +133,7 @@ textarea{
     color: #333;
     font-size: 14px;
 }
-#user_h4{
+.message h4{
     color: gray;
 }
 #name{

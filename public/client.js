@@ -1,84 +1,62 @@
 const socket = io()
 
-let name;
 const textarea = document.querySelector('#textarea')
-let messageArea = document.querySelector('.message_area')
-let username = document.querySelector('.username')
-let brand = document.querySelector('.brand')
-let btn = document.querySelector('#send')
+const messageArea = document.querySelector('.message_area')
+const brand = document.querySelector('.brand')
+const sendBtn = document.querySelector('#send')
 
-do{
-    name = prompt('enter your name...').trim()
-    let userDiv = document.createElement('b')
-    userDiv.classList.add('username')
-    userDiv.innerHTML = `${name}`
-    brand.appendChild(userDiv) 
-}while(!name)
+// ask for a name until the user enters one
+let userName = ''
+while (!userName) {
+    userName = (prompt('Enter your name...') || '').trim()
+}
 
+const nameTag = document.createElement('b')
+nameTag.classList.add('username')
+nameTag.textContent = userName
+brand.appendChild(nameTag)
 
-// textarea.addEventListener('keyup',(e)=>{
-//     if(e.key==='Enter'){
-//         sendMessage(e.target.value)
-//     }
-// })
-
-document.addEventListener('keyup',(e)=>{
-    if(e.key==='Enter'){
-        // console.log(e.target)
-        sendMessage(e.target.value)
-    }
-})
-
-btn.addEventListener('click',(e)=>{
+// Enter sends the message, Shift + Enter adds a new line
+textarea.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault()
         sendMessage(textarea.value)
-})
-
-function sendMessage(message){
-   let msg={
-        user:name,
-        message:message.trim()
     }
+})
 
-    // append 
-    appendMessage(msg,'outgoing')
-    textarea.value = ""
+sendBtn.addEventListener('click', () => sendMessage(textarea.value))
+
+function sendMessage(text) {
+    const message = text.trim()
+    if (!message) return
+
+    const msg = { user: userName, message }
+    appendMessage(msg, 'outgoing')
+    textarea.value = ''
     scrollToBottom()
-
-    // send to server 
-    socket.emit("message",msg)
+    socket.emit('message', msg)
 }
 
-function appendMessage(msg,type){
-    let mainDiv = document.createElement('div')
-    // let userDiv = document.createElement('strong')
+// textContent keeps HTML typed by a user from running in other browsers
+function appendMessage(msg, type) {
+    const wrapper = document.createElement('div')
+    wrapper.classList.add(type, 'message')
 
-    let className = type;
+    const name = document.createElement('h4')
+    name.textContent = msg.user
 
-    mainDiv.classList.add(className ,'message')
+    const text = document.createElement('p')
+    text.textContent = msg.message
 
-
-    let markup = `
-    <h4 id="user_h4">${msg.user}</h4>
-    <p>${msg.message}</p>
-    `
-    // userDiv.innerHTML = `${msg.user}`
-
-    mainDiv.innerHTML = markup
-    messageArea.appendChild(mainDiv)
-    // brand.appendChild(userDiv) 
-    
+    wrapper.append(name, text)
+    messageArea.appendChild(wrapper)
 }
 
-// reciving msg 
-
-socket.on("message",(msg)=>{
-    // console.log(msg)
-    appendMessage(msg,"incoming")
+socket.on('message', (msg) => {
+    appendMessage(msg, 'incoming')
     scrollToBottom()
 })
 
-// scroll to bottom
-
-function scrollToBottom(){
+function scrollToBottom() {
     messageArea.scrollTop = messageArea.scrollHeight
 }
